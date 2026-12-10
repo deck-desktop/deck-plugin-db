@@ -1170,7 +1170,7 @@ function Schema({
   // Row counts are read on demand and REMEMBERED: a database with a hundred tables should not
   // run a hundred count(*) queries to draw a list, but re-counting one every time it is reopened
   // is just as wasteful.
-  const [counts, setCounts] = useState<Map<string, number>>(new Map());
+  const [counts, setCounts] = useKept<Map<string, number>>(`${conn.id}:schema-counts`, new Map());
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();

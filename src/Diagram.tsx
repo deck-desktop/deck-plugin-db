@@ -72,7 +72,8 @@ export function Diagram({ tables, fks, layoutKey, onOpen }: {
 
   const [view, setView] = useKept(`${layoutKey}:diagram-view`, { x: 40, y: 40, k: 1 });
   // Pan and zoom come back as they were left; only a diagram seen for the first time is fitted.
-  const restored = useRef(isKept(`${layoutKey}:diagram-view`));
+  // Not a one-shot flag: StrictMode runs the mount effect twice. A schema read again, or Reset, still fits.
+  const restoredFor = useRef(isKept(`${layoutKey}:diagram-view`) ? tables : null);
   const [hover, setHover] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const viewRef = useRef(view);
@@ -94,7 +95,7 @@ export function Diagram({ tables, fks, layoutKey, onOpen }: {
   // Fitted when the diagram opens and whenever the schema it shows is read again.
   // `refit` is bumped by Reset, so the fit runs after the moved cards are cleared, not before.
   const [refit, setRefit] = useState(0);
-  useLayoutEffect(() => { if (restored.current) restored.current = false; else fit(); }, [tables, refit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (refit > 0 || tables !== restoredFor.current) fit(); }, [tables, refit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Wheel zooms about the pointer. A native listener: React's wheel handler is passive, and the
   // page would scroll as well.
