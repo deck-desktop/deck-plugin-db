@@ -41,6 +41,7 @@ import { open } from "./sources";
 import { HELPER, helperInstalled, installHelper, stopHelper, usesHelper } from "./helper";
 import { Diagram } from "./Diagram";
 import { Structure } from "./Structure";
+import { forget, useKept, useKeptScroll } from "./keep";
 
 const CFG = "plugin-db";
 
@@ -354,7 +355,7 @@ function Connections({ list, error, busy, onConnect, onSave, onDelete }: {
   onSave: (c: Connection) => void;
   onDelete: (id: string) => void;
 }) {
-  const [draft, setDraft] = useState<Connection | null>(null);
+  const [draft, setDraft] = useKept<Connection | null>("connection-form", null);
   // Which row was clicked, so the spinner lands on that connection rather than on all of them.
   const [pending, setPending] = useState<string | null>(null);
   const engine = ENGINES.find((e) => e.id === draft?.engine) ?? ENGINES[0];
@@ -617,7 +618,7 @@ function Browser({
     () => new Map(schema.map((t) => [t.name, t.columns])),
     [schema],
   );
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useKept<string | null>(`${conn.id}:selected`, null);
   const [ran, setRan] = useState(0);
   // Where the history and saved-queries menus open, under their buttons; null while closed.
   const [historyAt, setHistoryAt] = useState<{ x: number; y: number } | null>(null);
@@ -655,7 +656,7 @@ function Browser({
    */
   const [running, setRunning] = useState<number | null>(null);
   // The query and its results, the whole schema as a diagram, or one table's structure.
-  const [view, setView] = useState<"query" | "diagram" | { structure: string }>("query");
+  const [view, setView] = useKept<"query" | "diagram" | { structure: string }>(`${conn.id}:view`, "query");
   // The editor owns the text; this mirrors it so the run button and Ctrl+Enter see the same SQL.
   const sql = useRef(initialTabs.find((t) => t.id === initialTab)?.sql ?? "");
   // The editor itself, for Format and Explain, which act on its selection and cursor.
@@ -703,6 +704,7 @@ function Browser({
     // The last tab closing leaves a fresh empty one: the editor always has a tab to belong to.
     if (!rest.length) rest = [{ id: `q${Date.now().toString(36)}`, name: nextTabName([]), sql: "" }];
     lastRuns.delete(runKey(id));
+    forget(`${runKey(id)}:`);
     commitTabs(rest, id === activeRef.current ? rest[Math.min(at, rest.length - 1)].id : activeRef.current);
   };
 
@@ -1107,7 +1109,7 @@ ${String(e)}` });
 
         <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-subtle bg-card">
           <Results results={results} error={error} table={selected} fks={fks} onFollow={follow}
-            running={running} took={took} tabKey={activeTab} onMore={(i) => void loadMore(i)}
+            running={running} took={took} tabKey={runKey(activeTab)} onMore={(i) => void loadMore(i)}
             engine={engine} allowWrites={allowWrites} editTable={ranTable}
             tableColumns={ranTable ? (cols.get(ranTable) ?? []) : []}
             onEdit={(st) => void applyEdit(st)} />
@@ -1162,8 +1164,8 @@ function Schema({
   engine: EngineId;
   width: number; dragProps: { onMouseDown: (e: React.MouseEvent) => void };
 }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const [filter, setFilter] = useState("");
+  const [open, setOpen] = useKept<string | null>(`${conn.id}:schema-open`, null);
+  const [filter, setFilter] = useKept(`${conn.id}:schema-filter`, "");
   const [menu, setMenu] = useState<{ x: number; y: number; table: SchemaTable } | null>(null);
   // Row counts are read on demand and REMEMBERED: a database with a hundred tables should not
   // run a hundred count(*) queries to draw a list, but re-counting one every time it is reopened
@@ -1637,9 +1639,8 @@ function Results({
 
   // The value panel: open or not, and the cell it shows. One for every grid, since it sits beside
   // them all; a grid reports its picked cell here, and again when its rows change under it.
-  const [panel, setPanel] = useState(false);
-  const [viewed, setViewed] = useState<Viewed | null>(null);
-  useEffect(() => setViewed(null), [tabKey]);
+  const [panel, setPanel] = useKept("value-panel", false);
+  const [viewed, setViewed] = useKept<Viewed | null>(`${tabKey}:viewed`, null);
   const [panelWidth, panelDrag] = useResize({
     initial: 320, min: 200, max: 720, direction: "horizontal", invert: true,
   });
@@ -1654,7 +1655,7 @@ function Results({
         )}
         {/* Keyed by tab as well, so a grid's sort and picked cell stay with the tab they were
             made in, while a re-run in the same tab (after an edit) keeps them. */}
-        {results.map((r, i) => <Grid key={`${tabKey}:${i}`} result={r} index={i} many={results.length > 1}
+        {results.map((r, i) => <Grid key={`${tabKey}:${i}`} keep={`${tabKey}:${i}`} result={r} index={i} many={results.length > 1}
           took={i === results.length - 1 ? took : null}
           fks={table ? fks.filter((f) => f.table === table) : []} onFollow={onFollow}
           engine={engine} table={editTable} allowWrites={allowWrites} tableColumns={tableColumns}
@@ -1741,12 +1742,14 @@ function ValuePanel({ viewed, width, onClose }: {
 
 function Grid({
   result, index, many, took, fks, onFollow, engine, table, allowWrites, tableColumns, onEdit, onSave,
-  viewing, onView, panel, onPanel, onMore, busy,
+  viewing, keep, onView, panel, onPanel, onMore, busy,
 }: {
   result: Result; index: number; many: boolean; took: number | null;
   fks: ForeignKeyRef[]; onFollow: (fk: ForeignKeyRef, value: unknown) => void;
   engine: EngineId; table: string | null; allowWrites: boolean; tableColumns: Column[];
   onEdit: (statement: string) => void;
+  /** Where this grid's view state is kept across remounts: its tab and place. */
+  keep: string;
   /** Save the rows on screen to a file. */
   onSave: (kind: "csv" | "json") => void;
   /** Whether the value panel is showing this grid's picked cell. */
@@ -1758,15 +1761,15 @@ function Grid({
   onMore: () => void; busy: boolean;
 }) {
   // Which cell is being edited, and the row being added, if any.
-  const [editing, setEditing] = useState<{ row: number; col: number } | null>(null);
-  const [draft, setDraft] = useState("");
-  const [adding, setAdding] = useState<Record<string, string> | null>(null);
+  const [editing, setEditing] = useKept<{ row: number; col: number } | null>(`${keep}:editing`, null);
+  const [draft, setDraft] = useKept(`${keep}:draft`, "");
+  const [adding, setAdding] = useKept<Record<string, string> | null>(`${keep}:adding`, null);
   // A delete cannot be undone and a misplaced click is a lost row, so it asks first. An edit
   // does not: a wrong value can be typed over, and a prompt on every cell would make the grid
   // unusable as an editor.
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   // The cell last clicked, ringed so it is plain which value a double-click would edit.
-  const [picked, setPicked] = useState<{ row: number; col: number } | null>(null);
+  const [picked, setPicked] = useKept<{ row: number; col: number } | null>(`${keep}:picked`, null);
   // Each column's declared type, when the rows are one table's: shown under its name.
   const typeOf = (col: string) => tableColumns.find((c) => c.name === col)?.type ?? "";
 
@@ -1785,7 +1788,8 @@ function Grid({
   };
   // Which column the grid is sorted by, if any. Third click clears it rather than cycling back to
   // ascending: returning to the order the query produced is a state worth being able to reach.
-  const [sort, setSort] = useState<{ index: number; dir: "asc" | "desc" } | null>(null);
+  const [sort, setSort] = useKept<{ index: number; dir: "asc" | "desc" } | null>(`${keep}:sort`, null);
+  const scroll = useKeptScroll(`${keep}:scroll`);
   const rows = sort ? sortRows(result.rows, sort.index, sort.dir) : result.rows;
   const toggle = (ci: number) => setSort((s) =>
     s?.index !== ci ? { index: ci, dir: "asc" }
@@ -1924,7 +1928,7 @@ function Grid({
       {/* Scrolls both axes: a wide table must not push the whole pane sideways, and the sticky
           column headers need their vertical scroll container to be an ancestor — otherwise they
           have nothing to stick to and scroll away with the rows. */}
-      <div className="min-h-0 overflow-auto outline-none" tabIndex={0} onKeyDown={onKeyDown}>
+      <div {...scroll} className="min-h-0 overflow-auto outline-none" tabIndex={0} onKeyDown={onKeyDown}>
         {/* Columns as wide as what is in them, not stretched to the pane: across a wide window a
             stretched number column puts the value a screen away from its heading. */}
         <table className="w-max min-w-[50%] border-collapse text-[12px]">
@@ -1968,7 +1972,7 @@ function Grid({
 
                   if (isEditing) {
                     const commit = () => {
-                      setEditing(null);
+                      setEditing(null); setDraft("");
                       // Nothing changed: do not send a statement that would do nothing but show
                       // up in the history and touch an updated_at trigger.
                       if (draft === text) return;
@@ -1985,7 +1989,7 @@ function Grid({
                             if (e.key === "Enter") commit();
                             // Escape abandons the edit; without it the only way out of a
                             // mistyped cell would be to commit it.
-                            if (e.key === "Escape") setEditing(null);
+                            if (e.key === "Escape") { setEditing(null); setDraft(""); }
                           }}
                           className="w-full bg-elev px-2.5 py-1 text-[12px] text-text-primary outline-none ring-1 ring-inset ring-[var(--accent)]" />
                       </td>

@@ -8,6 +8,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Eye, KeyRound, Link2, Maximize, RotateCcw, Table2 } from "lucide-react";
 import type { ForeignKeyRef, SchemaTable } from "./db";
+import { isKept, useKept } from "./keep";
 
 const W = 240, HEAD = 34, ROW = 22, PAD = 6, GAP_X = 120, GAP_Y = 36;
 const heightOf = (t: SchemaTable) => HEAD + Math.max(1, t.columns.length) * ROW + PAD;
@@ -69,7 +70,9 @@ export function Diagram({ tables, fks, layoutKey, onOpen }: {
   useEffect(() => { moved.set(layoutKey, hand); }, [layoutKey, hand]);
   const pos = (name: string) => hand[name] ?? auto[name] ?? { x: 0, y: 0 };
 
-  const [view, setView] = useState({ x: 40, y: 40, k: 1 });
+  const [view, setView] = useKept(`${layoutKey}:diagram-view`, { x: 40, y: 40, k: 1 });
+  // Pan and zoom come back as they were left; only a diagram seen for the first time is fitted.
+  const restored = useRef(isKept(`${layoutKey}:diagram-view`));
   const [hover, setHover] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const viewRef = useRef(view);
@@ -91,7 +94,7 @@ export function Diagram({ tables, fks, layoutKey, onOpen }: {
   // Fitted when the diagram opens and whenever the schema it shows is read again.
   // `refit` is bumped by Reset, so the fit runs after the moved cards are cleared, not before.
   const [refit, setRefit] = useState(0);
-  useLayoutEffect(fit, [tables, refit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (restored.current) restored.current = false; else fit(); }, [tables, refit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Wheel zooms about the pointer. A native listener: React's wheel handler is passive, and the
   // page would scroll as well.
