@@ -4,7 +4,7 @@
   "description": "Browse SQLite files, Postgres, MySQL, SQL Server, Redis and MongoDB, and run queries against them.",
   "icon": "Database",
   "color": "#818cf8",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "minDeck": "1.15.0",
   "permissions": [
     "files",

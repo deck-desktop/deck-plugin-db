@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1 (2026-12-12)
+
+- The view, the schema's row counts and the diagram's layout are kept when the tab is switched away and back.
+- Squarer corners on its menus, dialogs and cards, matching Deck 1.24.0.
+
 ## 2.2.0 (2026-11-01)
 
 - SQL Server, Redis and MongoDB run on Linux, through a Linux build of the same helper
