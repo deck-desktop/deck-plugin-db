@@ -1010,7 +1010,7 @@ ${String(e)}` });
             }))} />
         )}
         {view === "diagram" && (
-          <div className="m-2 mt-1.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-subtle bg-card">
+          <div className="m-2 mt-1.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[8px] border border-subtle bg-card">
             <Diagram tables={schema} fks={fks} layoutKey={conn.id} onOpen={(name) => { setView("query"); pick(name); }} />
           </div>
         )}
@@ -1026,7 +1026,7 @@ ${String(e)}` });
         )}
         {view === "query" && <>
         {/* The query: one card, its run controls along the top and the editor under them. */}
-        <div className="mx-2 mt-1.5 flex shrink-0 flex-col overflow-hidden rounded-[10px] border border-subtle bg-card">
+        <div className="mx-2 mt-1.5 flex shrink-0 flex-col overflow-hidden rounded-[8px] border border-subtle bg-card">
         <div className="flex shrink-0 items-center gap-2 border-b border-subtle px-2 py-1.5">
           {/* Run all is the screen's one accent action; the rest are secondary. */}
           <button onClick={runAll} disabled={running !== null}
@@ -1107,7 +1107,7 @@ ${String(e)}` });
         <div {...dragProps} title="Drag to resize"
           className="mx-auto my-[3px] h-1 w-16 shrink-0 cursor-row-resize rounded-full bg-white/10 transition-colors hover:bg-[var(--accent)]" />
 
-        <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-subtle bg-card">
+        <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[8px] border border-subtle bg-card">
           <Results results={results} error={error} table={selected} fks={fks} onFollow={follow}
             running={running} took={took} tabKey={runKey(activeTab)} onMore={(i) => void loadMore(i)}
             engine={engine} allowWrites={allowWrites} editTable={ranTable}

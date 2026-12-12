@@ -200,7 +200,7 @@ export function Diagram({ tables, fks, layoutKey, onOpen }: {
           return (
             <div key={t.name} onMouseEnter={() => setHover(t.name)} onMouseLeave={() => setHover((h) => (h === t.name ? null : h))}
               onDoubleClick={() => onOpen(t.name)}
-              className="absolute cursor-default overflow-hidden rounded-[10px] border bg-card shadow-xl transition-opacity"
+              className="absolute cursor-default overflow-hidden rounded-[8px] border bg-card shadow-xl transition-opacity"
               style={{ left: p.x, top: p.y, width: W, opacity: dim ? 0.4 : 1, borderColor: lit ? "var(--accent)" : "var(--border-strong)" }}
               title={`${t.name} — double-click to show its rows`}>
               <div onPointerDown={(e) => down(e, t.name)}

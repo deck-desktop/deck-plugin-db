@@ -76,7 +76,7 @@ export function Structure({ source, engine, table, fks, onOpen, onRows }: {
     .catch((e) => { console.warn("[db] copy failed", e); failure("Could not copy", String(e)); });
 
   return (
-    <div className="m-2 mt-1.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-subtle bg-card">
+    <div className="m-2 mt-1.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[8px] border border-subtle bg-card">
       <div className="flex shrink-0 items-center gap-2 border-b border-subtle px-3 py-1.5">
         {table.kind === "view"
           ? <Eye size={14} className="shrink-0 text-text-muted" />
