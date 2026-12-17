@@ -2078,3 +2078,8 @@ export const keybindings = () => [
 export function dispose() {
   stopHelper();
 }
+
+// A pane as well as a tab, as every tool can be; and so the phone's + offers it too.
+export const PaneView = Database;
+// Its tab on Deck's phone app: the connections, their tables and a query, drawn for a phone (mobile/Mobile.tsx).
+export { Mobile } from "./mobile/Mobile";
